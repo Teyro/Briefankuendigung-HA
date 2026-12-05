@@ -13,6 +13,7 @@ Für das iPhone-Widget gibt es Adressen, die nur mit gültigem Home-Assistant-To
   POST /api/briefankuendigung/sendung      – {"nummer", "dienst"?, "name"?, "konto"?}: Sendung von Hand verfolgen
   POST /api/briefankuendigung/sendung/entfernen – {"id"}: von Hand hinzugefügte Sendung entfernen
   POST /api/briefankuendigung/sendung/name – {"id", "name"}: Sendung umbenennen
+  POST /api/briefankuendigung/brief/absender – {"id", "absender"}: vom Umschlag erkannter Absender (nur, wenn die Mail keinen nennt)
 Pakete kommen von DHL, Hermes, DPD, GLS, UPS und Amazon (aus deren Mails; optional live über die offizielle
 DHL-Sendungsverfolgung und 17TRACK). Bei „kommt heute“, „zur Abholung bereit“, „zugestellt“ und Problemen kann die
 Integration über notify.… Bescheid geben (z. B. an die Home-Assistant-App auf dem iPhone).
@@ -594,6 +595,25 @@ class BriefAbruf:
         await self._speichern_jetzt()
         return True
 
+    async def async_absender(self, brief_id: str, absender: str) -> bool:
+        """Vom Umschlagbild erkannten Absender eintragen (die Apps lesen ihn per Texterkennung). Ein Absender aus der Mail bleibt."""
+        b = next((x for x in self.index["briefe"] if x["id"] == brief_id), None)
+        if not b:
+            return False
+        if b.get("absender") and not b.get("absender_erkannt"):
+            return True
+        absender = absender.strip()[:100]
+        if not absender:
+            b.pop("absender_erkannt", None)
+            b["absender"] = ""
+        else:
+            b["absender"], b["absender_erkannt"] = absender, True
+        for e in self.index.get("archiv", []):
+            if e.get("id") == brief_id:
+                e["absender"] = b["absender"]
+        await self._speichern_jetzt()
+        return True
+
     async def async_erledigt(self, brief_id: str, erledigt: bool) -> bool:
         """Brief als angekommen markieren (oder zurücknehmen). False, wenn es ihn in diesem Konto nicht gibt."""
         if not any(b["id"] == brief_id for b in self.index["briefe"]):
@@ -690,6 +710,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(SendungAnsicht(hass))
         hass.http.register_view(SendungEntfernenAnsicht(hass))
         hass.http.register_view(SendungNameAnsicht(hass))
+        hass.http.register_view(BriefAbsenderAnsicht(hass))
         hass.http.register_view(NotizAnsicht(hass))
         hass.http.register_view(DiagnoseAnsicht(hass))
         daten["_ansichten"] = True
@@ -1010,6 +1031,30 @@ class SendungNameAnsicht(HomeAssistantView):
             if a.sichtbar_fuer(request.get("hass_user")) and await a.async_umbenennen(brief_id, str(daten.get("name") or "")):
                 return self.json({"id": brief_id})
         return self.json_message("Sendung nicht gefunden", 404)
+
+
+class BriefAbsenderAnsicht(HomeAssistantView):
+    """Erkannten Absender eines Briefs eintragen: POST {"id", "absender"}"""
+
+    url = "/api/briefankuendigung/brief/absender"
+    name = "api:briefankuendigung:brief:absender"
+    requires_auth = True
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    async def post(self, request: web.Request) -> web.Response:
+        try:
+            daten = await request.json()
+        except ValueError:
+            return self.json_message("Ungültige Anfrage", 400)
+        brief_id = str(daten.get("id") or "") if isinstance(daten, dict) else ""
+        if not re.fullmatch(r"[0-9a-f]{20}", brief_id):
+            return self.json_message("Ungültige ID", 400)
+        for a in _abrufer(self.hass):
+            if a.sichtbar_fuer(request.get("hass_user")) and await a.async_absender(brief_id, str(daten.get("absender") or "")):
+                return self.json({"id": brief_id})
+        return self.json_message("Brief nicht gefunden", 404)
 
 
 def abhol_mitteilung(b: dict, name: str, dienst: str) -> tuple[str, str, str]:

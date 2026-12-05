@@ -56,8 +56,9 @@ async def test_abruf_sensor_und_api(hass: HomeAssistant, hass_client, hass_clien
     neue = [
         {"id": "a" * 20, "datum": jetzt - 3600_000, "absender": "Hansemerkur KV AG", "betreff": "Ein Brief", "bild": b"\xff\xd8JPEGDATEN" * 500, "bild_typ": "image/jpeg"},
         {"id": "b" * 20, "datum": jetzt - 5 * 86400_000, "absender": "Finanzamt", "betreff": "Ein Brief", "bild": None, "bild_typ": None},
+        {"id": "c" * 20, "datum": jetzt - 6 * 86400_000, "absender": "", "betreff": "Ein Brief", "bild": None, "bild_typ": None},
     ]
-    with patch.object(abruf, "abrufen", return_value=(neue, {"INBOX:1", "INBOX:2"})) as aufruf:
+    with patch.object(abruf, "abrufen", return_value=(neue, {"INBOX:1", "INBOX:2", "INBOX:3"})) as aufruf:
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         await hass.services.async_call("button", "press", {"entity_id": eid(hass, entry, "abrufen")}, blocking=True)
@@ -67,19 +68,29 @@ async def test_abruf_sensor_und_api(hass: HomeAssistant, hass_client, hass_clien
     zustand = hass.states.get(eid(hass, entry, "briefe"))
     assert zustand is not None, [s.entity_id for s in hass.states.async_all()]
     assert zustand.state == "1"  # nur der Brief der letzten 3 Tage
-    assert zustand.attributes["gesamt"] == 2
+    assert zustand.attributes["gesamt"] == 3
     assert "Hansemerkur" not in str(zustand.attributes)  # keine Absender im Recorder
 
     client = await hass_client()
     r = await client.get("/api/briefankuendigung/briefe")
     assert r.status == 200
     daten = await r.json()
-    assert [b["absender"] for b in daten["briefe"]] == ["Hansemerkur KV AG", "Finanzamt"]
+    assert [b["absender"] for b in daten["briefe"]] == ["Hansemerkur KV AG", "Finanzamt", ""]
     assert daten["briefe"][0]["bild"] is True and daten["fehler"] == ""
     r = await client.get("/api/briefankuendigung/bild/" + "a" * 20)
     assert r.status == 200 and r.content_type == "image/jpeg" and (await r.read()).startswith(b"\xff\xd8")
     assert (await client.get("/api/briefankuendigung/bild/" + "b" * 20)).status == 404
     assert (await client.get("/api/briefankuendigung/bild/..%2F..%2Fsecrets.yaml")).status in (400, 404)
+
+    # vom Umschlag erkannter Absender: nur, wenn die Mail keinen nennt
+    r = await client.post("/api/briefankuendigung/brief/absender", json={"id": "c" * 20, "absender": "AOK Nordwest"})
+    assert r.status == 200
+    r = await client.post("/api/briefankuendigung/brief/absender", json={"id": "b" * 20, "absender": "Falsch erkannt"})
+    assert r.status == 200
+    daten = await (await client.get("/api/briefankuendigung/briefe")).json()
+    assert [b["absender"] for b in daten["briefe"]] == ["Hansemerkur KV AG", "Finanzamt", "AOK Nordwest"]
+    assert (await client.post("/api/briefankuendigung/brief/absender", json={"id": "x"})).status == 400
+    assert (await client.post("/api/briefankuendigung/brief/absender", json={"id": "d" * 20, "absender": "X"})).status == 404
 
     ohne = await hass_client_no_auth()
     assert (await ohne.get("/api/briefankuendigung/briefe")).status == 401
@@ -90,7 +101,7 @@ async def test_abruf_sensor_und_api(hass: HomeAssistant, hass_client, hass_clien
         await hass.services.async_call("button", "press", {"entity_id": eid(hass, entry, "abrufen")}, blocking=True)
         await hass.async_block_till_done()
     daten = await (await client.get("/api/briefankuendigung/briefe")).json()
-    assert "Anmeldung" in daten["fehler"] and len(daten["briefe"]) == 2
+    assert "Anmeldung" in daten["fehler"] and len(daten["briefe"]) == 3
 
     assert await hass.config_entries.async_unload(entry.entry_id)
 
