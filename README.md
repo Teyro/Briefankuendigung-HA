@@ -40,15 +40,15 @@ das die angekündigten Briefe als Vorschau zeigt.
 Zwei-Faktor-Anmeldung ein **App-Passwort** anlegen und das verwenden. Server `imap.gmx.net`, Port 993
 (voreingestellt). Andere Anbieter: `imap.web.de`, `imap.gmail.com` …
 
-## Mehrere Postfächer (z. B. Christian und Johanna)
+## Mehrere Postfächer (z. B. für zwei Personen)
 
 Die Integration einfach **mehrmals hinzufügen** – je Postfach ein Eintrag mit eigenem Namen. Jedes Postfach
-bekommt ein eigenes Gerät („Briefankündigung Christian“, „Briefankündigung Johanna“) mit Sensor und Knopf.
+bekommt ein eigenes Gerät („Briefankündigung Christian“, „Briefankündigung Alex“) mit Sensor und Knopf.
 
 **Trennen:** Unter *Konfigurieren* bzw. beim Einrichten „Sichtbar für“ die Home-Assistant-Benutzer wählen,
-die das Postfach sehen dürfen (nichts gewählt = alle). Johanna legt mit **ihrem eigenen** Home-Assistant-Benutzer
+die das Postfach sehen dürfen (nichts gewählt = alle). Alex legt mit **ihrem eigenen** Home-Assistant-Benutzer
 ein Zugriffstoken an und trägt es in ihrem Widget ein – dann sieht sie nur ihre Briefe (und Postfächer ohne
-Einschränkung). Die Adresse `/api/briefankuendigung/briefe?konto=johanna` liefert nur ein Postfach.
+Einschränkung). Die Adresse `/api/briefankuendigung/briefe?konto=alex` liefert nur ein Postfach.
 
 ## Pakete
 
@@ -60,7 +60,7 @@ selben Sendung ergeben einen Eintrag mit Verlauf.
 **Mehrere Amazon-Konten:**
 
 - **Landen alle Mails in einem Postfach** (z. B. über Weiterleitung oder Aliasse), unter **Kundenkonten** je
-  Zeile Adresse und Namen eintragen, z. B. `johanna.k@gmx.de = Johanna`. Dann steht an jedem Paket, für wen es
+  Zeile Adresse und Namen eintragen, z. B. `alex.k@gmx.de = Alex`. Dann steht an jedem Paket, für wen es
   ist (Feld `kundenkonto`).
 - **Hat jedes Konto ein eigenes Postfach,** die Integration einfach je Postfach hinzufügen (siehe unten).
 
@@ -156,6 +156,7 @@ Alle Adressen brauchen ein gültiges Home-Assistant-Token und zeigen nur Postfä
 | `POST /api/briefankuendigung/sendung` | `{"nummer": "…", "dienst": "dpd", "name": "…", "konto": "…", "stand_info": {…}}` – Sendung von Hand verfolgen (ab 1.4); ab 1.8 mit dem Stand des Geräts (`stand`, `ereignisse`, `text`, `erwartet`, `erledigt` …) |
 | `POST /api/briefankuendigung/sendung/entfernen` | `{"id": "…"}` – eigene Sendung entfernen (aus Mails: als angekommen markieren) |
 | `POST /api/briefankuendigung/notiz` | `{"id": "…", "notiz": "Beim Nachbarn Nr. 12"}` – gemeinsame Notiz mit dem Namen des HA-Benutzers (`notiz`, `notiz_von`, `notiz_zeit`; ab 1.9) |
+| `GET`/`POST /api/briefankuendigung/ablage` | Archivstand der Apps (`archiv`: `{id: {archiv, zeit, nummer}}`) und gelernte Absender-Regeln (`regeln`: `{id: {name, kategorie, woerter, plz, postfach, zeit}}`) – je Eintrag gewinnt die neuere Zeit. Archivierte Sendungen fragt die Integration nicht mehr ab (DHL, 17TRACK, Ship24 …) und meldet sie nicht mehr (ab 1.11) |
 | `POST`/`GET /api/briefankuendigung/diagnose` | Berichte der Widgets (nur im Speicher, letzte 30; ab 1.9) |
 
 Pakete haben ab 1.4 zusätzlich `dienst`, `dienst_name`, `erwartet` (`2026-10-23`), `zeitfenster`, `kundenkonto`,

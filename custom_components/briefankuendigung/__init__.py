@@ -43,6 +43,7 @@ from homeassistant.helpers.event import async_call_later, async_track_time_chang
 from homeassistant.util import dt as dt_util
 
 from . import abruf, pakete
+from .ablage import Ablage
 from .const import (
     ARCHIV_TAGE, CONF_ABWESEND, CONF_MORGEN, CONF_BENUTZER_HA, CONF_DHL_SCHLUESSEL, CONF_EREIGNIS_ABSENDER, CONF_KUNDENKONTEN, CONF_MITTEILEN, CONF_NAME,
     CONF_OEFFENTLICH, CONF_SHIP24, CONF_SIEBZEHN, CONF_TAGE, CONF_UPS_GEHEIM, CONF_UPS_ID, CONF_WICHTIG, CONF_ZEITEN, DOMAIN, EREIGNIS,
@@ -111,8 +112,14 @@ class BriefAbruf:
         return int(abruf.naechster_abruf(self.zeiten(), dt_util.now()).timestamp() * 1000)
 
     def ist_erledigt(self, b: dict) -> bool:
-        """Als angekommen markiert – oder ein zugestelltes Paket."""
-        return b["id"] in self.index.get("erledigt", {}) or (b.get("art") == "paket" and b.get("stand") == "zugestellt")
+        """Als angekommen markiert, ein zugestelltes Paket – oder in einer App archiviert (ab 1.11)."""
+        return (b["id"] in self.index.get("erledigt", {}) or (b.get("art") == "paket" and b.get("stand") == "zugestellt")
+                or self.abgelegt(b))
+
+    def abgelegt(self, b: dict) -> bool:
+        """In einer App archiviert: nicht mehr abfragen, nicht mehr melden"""
+        a = self.hass.data.get(DOMAIN, {}).get("_ablage")
+        return bool(a and a.archiviert(b))
 
     def offen(self) -> list[dict]:
         return [b for b in self.index["briefe"] if not self.ist_erledigt(b)]
@@ -190,7 +197,7 @@ class BriefAbruf:
         os.replace(tmp, os.path.join(self.ordner, "index.json"))
 
     def kundenkonto(self, b: dict) -> str:
-        """Name des Kundenkontos (z. B. „Johanna“ für ihr Amazon-Konto) aus der Empfängeradresse"""
+        """Name des Kundenkontos (z. B. „Alex“ für ihr Amazon-Konto) aus der Empfängeradresse"""
         return pakete.konten_lesen(self.cfg.get(CONF_KUNDENKONTEN, "")).get((b.get("empfaenger") or "").lower(), "")
 
     async def _speichern_jetzt(self) -> None:
@@ -259,7 +266,7 @@ class BriefAbruf:
         sitzung = async_get_clientsession(self.hass)
         geaendert = False
         offen = [b for b in self.index["briefe"] if b.get("dienst") == "dhl" and b.get("sendung") and b.get("stand") != "zugestellt"
-                 and b["id"] not in self.index.get("erledigt", {})][:15]
+                 and b["id"] not in self.index.get("erledigt", {}) and not self.abgelegt(b)][:15]
         for b in offen:
             try:
                 async with sitzung.get(DHL_API, params={"trackingNumber": b["sendung"], "language": "de"},
@@ -351,7 +358,7 @@ class BriefAbruf:
         cfg = self.cfg
         jetzt = int(time.time() * 1000)
         offen = [b for b in self.index["briefe"] if b.get("art") == "paket" and b.get("sendung") and b.get("stand") != "zugestellt"
-                 and b["id"] not in self.index.get("erledigt", {}) and jetzt - int(b.get("live_zeit") or 0) > 50 * 60_000
+                 and b["id"] not in self.index.get("erledigt", {}) and not self.abgelegt(b) and jetzt - int(b.get("live_zeit") or 0) > 50 * 60_000
                  and not self._hat_hauptquelle(b)][:10]
         if not offen:
             return
@@ -488,7 +495,7 @@ class BriefAbruf:
         dhl_selbst = bool(self.cfg.get(CONF_DHL_SCHLUESSEL))
         offen = [b for b in self.index["briefe"] if b.get("art") == "paket" and b.get("sendung") and b.get("dienst") in pakete.SIEBZEHN
                  and not (b.get("dienst") == "dhl" and dhl_selbst) and b.get("stand") != "zugestellt"
-                 and b["id"] not in self.index.get("erledigt", {}) and b.get("t17", 0) in (0, 1)]
+                 and b["id"] not in self.index.get("erledigt", {}) and not self.abgelegt(b) and b.get("t17", 0) in (0, 1)]
         if not offen:
             return
         sitzung = async_get_clientsession(self.hass)
@@ -559,7 +566,7 @@ class BriefAbruf:
     def _mitteilen(self, b: dict, anlass: str) -> None:
         """Bescheid geben (notify.…) – je Sendung und Anlass nur einmal"""
         dienste = [d for d in (self.cfg.get(CONF_MITTEILEN) or []) if d.startswith("notify.")]
-        if anlass not in MELDEN or not dienste:
+        if anlass not in MELDEN or not dienste or self.abgelegt(b):
             return
         gemeldet = self.index.setdefault("gemeldet", {})
         schon = gemeldet.setdefault(b["id"], [])
@@ -699,6 +706,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     daten = hass.data.setdefault(DOMAIN, {})
     abrufer = BriefAbruf(hass, entry)
     await abrufer.async_laden()
+    if "_ablage" not in daten:
+        ablage = Ablage(hass.config.path(DOMAIN))
+        await hass.async_add_executor_job(ablage.laden)
+        daten["_ablage"] = ablage
     daten[entry.entry_id] = abrufer
 
     if not daten.get("_ansichten"):
@@ -713,6 +724,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(BriefAbsenderAnsicht(hass))
         hass.http.register_view(NotizAnsicht(hass))
         hass.http.register_view(DiagnoseAnsicht(hass))
+        hass.http.register_view(AblageAnsicht(hass))
         daten["_ansichten"] = True
         _dienste_anmelden(hass)
         await _karte_anmelden(hass)
@@ -1125,6 +1137,42 @@ class NotizAnsicht(HomeAssistantView):
             if a.sichtbar_fuer(benutzer) and await a.async_notiz(brief_id, str(daten.get("notiz") or ""), wer):
                 return self.json({"id": brief_id})
         return self.json_message("Sendung nicht gefunden", 404)
+
+
+class AblageAnsicht(HomeAssistantView):
+    """Archivstand und gelernte Absender-Regeln der Apps (ab 1.11), gilt für alle Geräte.
+    GET → {"archiv": {id: {archiv, zeit, nummer?}}, "regeln": {id: {name, kategorie, woerter, plz, postfach, zeit} | {geloescht, zeit}}}
+    POST mit denselben Feldern (nur Geändertes) → neuer Gesamtstand. Je Eintrag gewinnt die neuere Zeit."""
+
+    url = "/api/briefankuendigung/ablage"
+    name = "api:briefankuendigung:ablage"
+    requires_auth = True
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    def _ablage(self) -> Ablage | None:
+        return self.hass.data.get(DOMAIN, {}).get("_ablage")
+
+    async def get(self, request: web.Request) -> web.Response:
+        a = self._ablage()
+        return self.json(a.daten if a else {"archiv": {}, "regeln": {}})
+
+    async def post(self, request: web.Request) -> web.Response:
+        a = self._ablage()
+        if not a:
+            return self.json_message("Nicht eingerichtet", 404)
+        try:
+            daten = await request.json()
+        except ValueError:
+            return self.json_message("Ungültige Anfrage", 400)
+        if not isinstance(daten, dict):
+            return self.json_message("Ungültige Anfrage", 400)
+        a.uebernehmen(daten.get("archiv"), daten.get("regeln"))
+        await self.hass.async_add_executor_job(a.speichern)
+        for x in _abrufer(self.hass):
+            async_dispatcher_send(self.hass, f"{SIGNAL_NEU}_{x.entry.entry_id}")
+        return self.json(a.daten)
 
 
 class DiagnoseAnsicht(HomeAssistantView):

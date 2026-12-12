@@ -113,13 +113,13 @@ def test_zeiten_lesen() -> None:
 
 
 async def test_zwei_konten_getrennt(hass: HomeAssistant, hass_client, hass_admin_user, tmp_path) -> None:
-    """Christian und Johanna: zwei Postfächer; Johannas ist nur für ihren HA-Benutzer sichtbar."""
+    """Christian und Alex: zwei Postfächer; Alex’ ist nur für ihren HA-Benutzer sichtbar."""
     hass.config.config_dir = str(tmp_path)
     jetzt = int(time.time() * 1000)
-    johanna_user = await hass.auth.async_create_user("Johanna")
+    alex_user = await hass.auth.async_create_user("Alex")
     e1 = MockConfigEntry(domain=DOMAIN, title="Christian", data={**DATEN, "name": "Christian", "benutzer": "c@gmx.de"}, unique_id="c@gmx.de")
-    e2 = MockConfigEntry(domain=DOMAIN, title="Johanna", data={**DATEN, "name": "Johanna", "benutzer": "j@gmx.de"},
-                         options={"ha_benutzer": [johanna_user.id]}, unique_id="j@gmx.de")
+    e2 = MockConfigEntry(domain=DOMAIN, title="Alex", data={**DATEN, "name": "Alex", "benutzer": "j@gmx.de"},
+                         options={"ha_benutzer": [alex_user.id]}, unique_id="j@gmx.de")
     e1.add_to_hass(hass); e2.add_to_hass(hass)
 
     def antwort(cfg, *_a, **_k):
@@ -133,26 +133,26 @@ async def test_zwei_konten_getrennt(hass: HomeAssistant, hass_client, hass_admin
         await hass.async_block_till_done()
     assert hass.states.get(eid(hass, e1, "briefe")).state == "1"
     assert hass.states.get(eid(hass, e2, "briefe")).state == "1"
-    assert "christian" in eid(hass, e1, "briefe") and "johanna" in eid(hass, e2, "briefe")  # Gerätename je Konto
+    assert "christian" in eid(hass, e1, "briefe") and "alex" in eid(hass, e2, "briefe")  # Gerätename je Konto
 
-    # Admin (nicht Johanna) sieht nur Christians Konto
+    # Admin (nicht Alex) sieht nur Christians Konto
     client = await hass_client()
     daten = await (await client.get("/api/briefankuendigung/briefe")).json()
     assert [k["name"] for k in daten["konten"]] == ["Christian"]
     assert [b["absender"] for b in daten["briefe"]] == ["Brief an Christian"]
     assert daten["briefe"][0]["konto_name"] == "Christian"
 
-    # Johanna mit eigenem Token: nur ihr Konto
+    # Alex mit eigenem Token: nur ihr Konto
     from datetime import timedelta
     from homeassistant.auth import models
-    rt = await hass.auth.async_create_refresh_token(johanna_user, client_name="iPhone Johanna",
+    rt = await hass.auth.async_create_refresh_token(alex_user, client_name="iPhone Alex",
                                                     token_type=models.TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, access_token_expiration=timedelta(days=30))
     token = hass.auth.async_create_access_token(rt)
     jc = await hass_client(token)
     daten = await (await jc.get("/api/briefankuendigung/briefe")).json()
-    assert [k["name"] for k in daten["konten"]] == ["Christian", "Johanna"]  # Christians Konto ist für alle sichtbar
-    daten = await (await jc.get("/api/briefankuendigung/briefe?konto=johanna")).json()
-    assert [b["absender"] for b in daten["briefe"]] == ["Brief an Johanna"]
+    assert [k["name"] for k in daten["konten"]] == ["Christian", "Alex"]  # Christians Konto ist für alle sichtbar
+    daten = await (await jc.get("/api/briefankuendigung/briefe?konto=alex")).json()
+    assert [b["absender"] for b in daten["briefe"]] == ["Brief an Alex"]
 
 
 async def test_pakete_wichtig_ereignis_archiv(hass: HomeAssistant, hass_client, tmp_path) -> None:
@@ -266,7 +266,7 @@ async def test_paketdienste_kundenkonten_von_hand_dhl(hass: HomeAssistant, hass_
     """1.4: DHL, Hermes, DPD, Amazon; Kundenkonten; Sendung von Hand; DHL-Sendungsverfolgung."""
     hass.config.config_dir = str(tmp_path)
     entry = MockConfigEntry(domain=DOMAIN, data=DATEN, unique_id="kim@gmx.de",
-                            options={"paketdienste": ["dhl", "hermes", "dpd", "amazon"], "kundenkonten": "johanna.k@gmx.de = Johanna",
+                            options={"paketdienste": ["dhl", "hermes", "dpd", "amazon"], "kundenkonten": "alex.k@gmx.de = Alex",
                                      "dhl_api_schluessel": "geheim"})
     entry.add_to_hass(hass)
     jetzt = int(time.time() * 1000)
@@ -274,7 +274,7 @@ async def test_paketdienste_kundenkonten_von_hand_dhl(hass: HomeAssistant, hass_
         {"id": "1" * 20, "datum": jetzt - 3600_000, "art": "paket", "absender": "OTTO", "betreff": "", "bild": None, "bild_typ": None,
          "sendung": "H1002345678901234567", "stand": "unterwegs", "dienst": "hermes", "erwartet": "2026-10-23", "zeitfenster": "10:00–13:00", "empfaenger": "kim@gmx.de"},
         {"id": "2" * 20, "datum": jetzt - 1800_000, "art": "paket", "absender": "Kaffeebohnen 1 kg", "betreff": "", "bild": None, "bild_typ": None,
-         "sendung": "TBA309999999999", "stand": "unterwegs", "dienst": "amazon", "erwartet": "", "zeitfenster": "", "empfaenger": "johanna.k@gmx.de"},
+         "sendung": "TBA309999999999", "stand": "unterwegs", "dienst": "amazon", "erwartet": "", "zeitfenster": "", "empfaenger": "alex.k@gmx.de"},
     ]
     aioclient_mock.get("https://api-eu.dhl.com/track/shipments", json={"shipments": [
         {"status": {"statusCode": "transit", "description": "Die Sendung wurde in das Zustellfahrzeug geladen."}, "estimatedTimeOfDelivery": "2026-10-21T12:00:00Z"}]})
@@ -289,7 +289,7 @@ async def test_paketdienste_kundenkonten_von_hand_dhl(hass: HomeAssistant, hass_
     assert daten["version"] == 4 and daten["dienste"]["dpd"] == "DPD" and daten["konten"][0]["dhl_live"] is True
     nach = {b["id"]: b for b in daten["briefe"]}
     assert nach["1" * 20]["dienst_name"] == "Hermes" and nach["1" * 20]["verfolgen"].startswith("https://www.myhermes.de/")
-    assert nach["2" * 20]["kundenkonto"] == "Johanna" and nach["1" * 20]["kundenkonto"] == ""
+    assert nach["2" * 20]["kundenkonto"] == "Alex" and nach["1" * 20]["kundenkonto"] == ""
 
     # Von Hand: Amazon an der Nummer erkannt; 14 Ziffern nur mit Dienst
     r = await client.post("/api/briefankuendigung/sendung", json={"nummer": "TBA301234567890", "name": "Kindle"})
@@ -456,7 +456,7 @@ async def test_niemand_da_abholung_rueckgabe(hass: HomeAssistant, hass_client, t
     hass.config.config_dir = str(tmp_path)
     meldungen = async_mock_service(hass, "notify", "handy")
     hass.states.async_set("person.kim", "not_home")
-    hass.states.async_set("person.johanna", "work")
+    hass.states.async_set("person.alex", "work")
     entry = MockConfigEntry(domain=DOMAIN, data=DATEN, unique_id="kim@gmx.de",
                             options={"paketdienste": ["dhl", "dpd"], "mitteilen": ["notify.handy"], "niemand_da_melden": True,
                                      "oeffentliche_seiten": False})

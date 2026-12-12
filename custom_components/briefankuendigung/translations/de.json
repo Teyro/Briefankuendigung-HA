@@ -3,9 +3,9 @@
     "step": {
       "user": {
         "title": "Postfach für Briefankündigungen",
-        "description": "Das Postfach, in dem die Mails der Deutschen Post („Ein Brief ist unterwegs zu Ihnen“) ankommen. Bei GMX in den Einstellungen „POP3/IMAP-Abruf“ erlauben; mit Zwei-Faktor-Anmeldung ein App-Passwort verwenden. Für mehrere Postfächer (z. B. deins und Johannas) die Integration einfach mehrmals hinzufügen. Mit „Sichtbar für“ siehst du in Widget und API nur die Briefe der gewählten Benutzer.",
+        "description": "Das Postfach, in dem die Mails der Deutschen Post („Ein Brief ist unterwegs zu Ihnen“) ankommen. Bei GMX in den Einstellungen „POP3/IMAP-Abruf“ erlauben; mit Zwei-Faktor-Anmeldung ein App-Passwort verwenden. Für mehrere Postfächer (z. B. deins und Alex’) die Integration einfach mehrmals hinzufügen. Mit „Sichtbar für“ siehst du in Widget und API nur die Briefe der gewählten Benutzer.",
         "data": {
-          "name": "Name des Kontos (z. B. Christian, Johanna)",
+          "name": "Name des Kontos (z. B. Christian, Alex)",
           "benutzer": "E-Mail-Adresse",
           "passwort": "Passwort (bzw. App-Passwort)",
           "server": "IMAP-Server",

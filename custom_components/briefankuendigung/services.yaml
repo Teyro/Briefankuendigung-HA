@@ -23,13 +23,13 @@ sendung_hinzufuegen:
         text:
     konto:
       required: false
-      example: "Johanna"
+      example: "Alex"
       selector:
         text:
 heute:
   fields:
     konto:
       required: false
-      example: "Johanna"
+      example: "Alex"
       selector:
         text:

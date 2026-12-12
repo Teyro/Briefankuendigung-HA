@@ -5,7 +5,7 @@
         "title": "Mailbox for letter announcements",
         "description": "The mailbox that receives Deutsche Post mails (\"Ein Brief ist unterwegs zu Ihnen\"). For GMX enable \"POP3/IMAP access\" in the settings; with two-factor login use an app password. For several mailboxes simply add the integration again. \"Visible to\" limits widget/API access to the chosen users.",
         "data": {
-          "name": "Account name (e.g. Christian, Johanna)",
+          "name": "Account name (e.g. Christian, Alex)",
           "benutzer": "E-mail address",
           "passwort": "Password (or app password)",
           "server": "IMAP server",

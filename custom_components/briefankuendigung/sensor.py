@@ -16,7 +16,7 @@ from .const import CONF_BENUTZER, CONF_NAME, DOMAIN, SIGNAL_NEU
 
 
 def geraet(entry: ConfigEntry) -> DeviceInfo:
-    # ein Gerät je Konto: "Briefankündigung Christian", "Briefankündigung Johanna"
+    # ein Gerät je Konto: "Briefankündigung Christian", "Briefankündigung Alex"
     name = entry.data.get(CONF_NAME) or entry.title
     return DeviceInfo(identifiers={(DOMAIN, entry.entry_id)}, name=f"Briefankündigung {name}".strip(), manufacturer="Teyro",
                       model=entry.data.get(CONF_BENUTZER, "Postfach"))
