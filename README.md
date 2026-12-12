@@ -43,12 +43,12 @@ Zwei-Faktor-Anmeldung ein **App-Passwort** anlegen und das verwenden. Server `im
 ## Mehrere Postfächer (z. B. für zwei Personen)
 
 Die Integration einfach **mehrmals hinzufügen** – je Postfach ein Eintrag mit eigenem Namen. Jedes Postfach
-bekommt ein eigenes Gerät („Briefankündigung Christian“, „Briefankündigung Alex“) mit Sensor und Knopf.
+bekommt ein eigenes Gerät („Briefankündigung Christian“, „Briefankündigung Sam“) mit Sensor und Knopf.
 
 **Trennen:** Unter *Konfigurieren* bzw. beim Einrichten „Sichtbar für“ die Home-Assistant-Benutzer wählen,
-die das Postfach sehen dürfen (nichts gewählt = alle). Alex legt mit **ihrem eigenen** Home-Assistant-Benutzer
+die das Postfach sehen dürfen (nichts gewählt = alle). Sam legt mit **ihrem eigenen** Home-Assistant-Benutzer
 ein Zugriffstoken an und trägt es in ihrem Widget ein – dann sieht sie nur ihre Briefe (und Postfächer ohne
-Einschränkung). Die Adresse `/api/briefankuendigung/briefe?konto=alex` liefert nur ein Postfach.
+Einschränkung). Die Adresse `/api/briefankuendigung/briefe?konto=sam` liefert nur ein Postfach.
 
 ## Pakete
 
@@ -60,7 +60,7 @@ selben Sendung ergeben einen Eintrag mit Verlauf.
 **Mehrere Amazon-Konten:**
 
 - **Landen alle Mails in einem Postfach** (z. B. über Weiterleitung oder Aliasse), unter **Kundenkonten** je
-  Zeile Adresse und Namen eintragen, z. B. `alex.k@gmx.de = Alex`. Dann steht an jedem Paket, für wen es
+  Zeile Adresse und Namen eintragen, z. B. `sam.k@gmx.de = Sam`. Dann steht an jedem Paket, für wen es
   ist (Feld `kundenkonto`).
 - **Hat jedes Konto ein eigenes Postfach,** die Integration einfach je Postfach hinzufügen (siehe unten).
 
@@ -127,7 +127,7 @@ automation:
         event_type: briefankuendigung_neu
         event_data: { wichtig: true }
     actions:
-      - action: notify.alexa_media_kueche
+      - action: notify.sama_media_kueche
         data:
           message: "Heute kommt wichtige Post{{ ' von ' ~ trigger.event.data.absender if trigger.event.data.absender }}."
           data: { type: announce }

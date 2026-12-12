@@ -67,10 +67,11 @@ async def test_archiviert_nicht_abfragen_nicht_melden(hass: HomeAssistant, hass_
     assert (await client.post("/api/briefankuendigung/ablage", json=["x"])).status == 400
 
     a = hass.data[DOMAIN][entry.entry_id]
+    vorher = len(aioclient_mock.mock_calls)
     await a.async_siebzehn_aktualisieren()
     await a.async_ersatz_aktualisieren()
     await hass.async_block_till_done()
-    assert not [c for c in aioclient_mock.mock_calls if "17track" in str(c[1])]   # kein Kontingent verbraucht
+    assert not [c for c in aioclient_mock.mock_calls[vorher:] if "17track" in str(c[1])]   # kein Kontingent verbraucht
     b = next(x for x in a.index["briefe"] if x["id"] == hermes["id"])
     b["stand"] = "heute"
     a._mitteilen(b, "heute")
@@ -82,7 +83,8 @@ async def test_archiviert_nicht_abfragen_nicht_melden(hass: HomeAssistant, hass_
     # zurückgeholt (neuere Zeit) → wieder abfragen
     await client.post("/api/briefankuendigung/ablage", json={"archiv": {hermes["id"]: {"archiv": False, "zeit": jetzt + 1}}})
     b["stand"] = "unterwegs"
+    vorher = len(aioclient_mock.mock_calls)
     await a.async_siebzehn_aktualisieren()
     await hass.async_block_till_done()
-    assert [c for c in aioclient_mock.mock_calls if str(c[1]).endswith("/register")]
+    assert [c for c in aioclient_mock.mock_calls[vorher:] if "17track" in str(c[1])]
     assert await hass.config_entries.async_unload(entry.entry_id)

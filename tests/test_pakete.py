@@ -59,7 +59,7 @@ def test_verfolgen_und_konten() -> None:
     assert pakete.verfolgen("amazon", "302-1234567-7654321").endswith("orderID=302-1234567-7654321")
     assert pakete.verfolgen("amazon", "TBA301234567890") == "https://track.amazon.de/tracking/TBA301234567890"
     assert pakete.verfolgen("hermes", "H1").startswith("https://www.myhermes.de/")
-    assert pakete.konten_lesen("kim@gmx.de = Kim\nalex.k@gmx.de: Alex\nquatsch") == {"kim@gmx.de": "Kim", "alex.k@gmx.de": "Alex"}
+    assert pakete.konten_lesen("kim@gmx.de = Kim\nsam.k@gmx.de: Sam\nquatsch") == {"kim@gmx.de": "Kim", "sam.k@gmx.de": "Sam"}
 
 
 def test_dhl_status() -> None:
@@ -94,7 +94,7 @@ def test_alle_dienste_aus_dem_postfach() -> None:
     a1 = nach["amazon:TBA301234567890"]
     assert a1["absender"] == "Kindle Paperwhite (16 GB)" and a1["erwartet"] == "2026-10-22" and a1["empfaenger"] == "kim@gmx.de"
     a2 = nach["amazon:TBA309999999999"]
-    assert a2["stand"] == "zugestellt" and a2["empfaenger"] == "alex.k@gmx.de"
+    assert a2["stand"] == "zugestellt" and a2["empfaenger"] == "sam.k@gmx.de"
     assert len(erledigt) == 6
 
 

@@ -197,7 +197,7 @@ class BriefAbruf:
         os.replace(tmp, os.path.join(self.ordner, "index.json"))
 
     def kundenkonto(self, b: dict) -> str:
-        """Name des Kundenkontos (z. B. „Alex“ für ihr Amazon-Konto) aus der Empfängeradresse"""
+        """Name des Kundenkontos (z. B. „Sam“ für ihr Amazon-Konto) aus der Empfängeradresse"""
         return pakete.konten_lesen(self.cfg.get(CONF_KUNDENKONTEN, "")).get((b.get("empfaenger") or "").lower(), "")
 
     async def _speichern_jetzt(self) -> None:

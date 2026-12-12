@@ -11,7 +11,7 @@ CONF_ABSENDER = "absender"
 CONF_ORDNER = "ordner"
 CONF_ZEITEN = "abrufzeiten"
 CONF_TAGE = "tage"
-CONF_NAME = "name"          # Anzeigename des Kontos, z. B. "Christian" oder "Alex"
+CONF_NAME = "name"          # Anzeigename des Kontos, z. B. "Christian" oder "Sam"
 CONF_BENUTZER_HA = "ha_benutzer"  # Home-Assistant-Benutzer, die dieses Konto sehen dürfen (leer = alle)
 CONF_PAKET = "paket_absender"     # Absender der DHL-Paketankündigungen (leer = keine Pakete)
 CONF_WICHTIG = "wichtig"          # Stichwörter für wichtige Absender, mit Komma getrennt

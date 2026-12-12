@@ -199,7 +199,7 @@ MAIL_AMAZON_1 = _mail("Amazon.de <versandbestaetigung@amazon.de>", "kim@gmx.de",
                       "Tue, 20 Oct 2026 18:00:00 +0200", "a1@amazon.de",
                       "Hallo Kim, Ihr Paket mit „Kindle Paperwhite (16 GB)“ wurde versandt. Lieferung: Donnerstag, 22. Oktober. "
                       "Bestellnr. 302-1234567-7654321. Sendungsnummer: TBA301234567890")
-MAIL_AMAZON_2 = _mail("Amazon.de <shipment-tracking@amazon.de>", "alex.k@gmx.de", "Zugestellt: „Kaffeebohnen 1 kg“",
+MAIL_AMAZON_2 = _mail("Amazon.de <shipment-tracking@amazon.de>", "sam.k@gmx.de", "Zugestellt: „Kaffeebohnen 1 kg“",
                       "Wed, 21 Oct 2026 14:00:00 +0200", "a2@amazon.de",
                       "Ihr Paket mit „Kaffeebohnen 1 kg“ wurde zugestellt. Tracking-ID: TBA309999999999")
 MAIL_AMAZON_WERBUNG = _mail("Amazon.de <store-news@amazon.de>", "kim@gmx.de", "Angebote der Woche",
