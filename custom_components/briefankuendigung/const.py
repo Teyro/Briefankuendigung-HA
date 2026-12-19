@@ -42,4 +42,7 @@ CONF_SHIP24 = "ship24_schluessel"  # optional: Schlüssel der Ship24-API (Ersatz
 CONF_OEFFENTLICH = "oeffentliche_seiten"  # öffentliche Sendungsverfolgung von GLS und DPD als Notnagel
 EREIGNIS_PAKET = f"{DOMAIN}_paket"  # je neuem Paket-Stand: id, name, dienst, stand, vorher
 CONF_MORGEN = "morgen_ueberblick"  # Uhrzeit des Morgen-Überblicks per Mitteilung ("07:00"; leer = aus)
+CONF_BESITZER = "besitzer"  # wem die Pakete dieses Postfachs gehören: person.… oder "all" (= allen/uns beiden); leer = niemandem fest
+CONF_PGP_SCHLUESSEL = "pgp_schluessel"  # privater PGP-Schlüssel (ASCII) – entschlüsselt verschlüsselte Mails der gewählten Absender (z. B. Posteo)
+CONF_PGP_PASSWORT = "pgp_passwort"
 CONF_ABWESEND = "niemand_da_melden"  # Hinweis, wenn heute ein Paket kommt und niemand zu Hause ist (Personen in HA)

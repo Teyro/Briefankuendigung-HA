@@ -23,18 +23,22 @@
           "dhl_api_schluessel": "DHL-API-Schlüssel (optional, kostenlos auf developer.dhl.com – dann stündlich der genaue Stand)",
           "siebzehn_schluessel": "17TRACK-Schlüssel (optional, api.17track.net – live Stand für Hermes, DPD, GLS, UPS; das Gratis-Kontingent sind einmalig 200 Sendungen)",
           "mitteilen": "Mitteilungen bei „kommt heute“, „zur Abholung bereit“, „zugestellt“ und Problemen an (z. B. notify.mobile_app_iphone)",
+          "pgp_schluessel": "Privater PGP-Schlüssel (optional, für verschlüsselte Mails z. B. bei Posteo: ganzen Block „-----BEGIN PGP PRIVATE KEY BLOCK-----“ einfügen; entschlüsselt werden nur Mails der gewählten Paketdienste und Absender)",
+          "pgp_passwort": "Passwort des PGP-Schlüssels (leer, wenn keins)",
           "ship24_schluessel": "Ship24-Schlüssel (optional, Ersatz für 17TRACK)",
           "ups_client_id": "UPS Client-ID (optional, developer.ups.com)",
           "ups_client_secret": "UPS Client-Secret",
           "oeffentliche_seiten": "Öffentliche Sendungsverfolgung von GLS und DPD als Notnagel (inoffiziell, ohne Schlüssel)",
           "niemand_da_melden": "Hinweis, wenn heute ein Paket kommt und niemand zu Hause ist (über die Personen in Home Assistant; braucht „Mitteilungen an“)",
-          "morgen_ueberblick": "Morgen-Überblick per Mitteilung um (z. B. 07:00; leer = aus, z. B. wenn „Guten Morgen“ in Mein Tag vorliest) – was heute an Briefen und Paketen kommt"
+          "morgen_ueberblick": "Morgen-Überblick per Mitteilung um (z. B. 07:00; leer = aus, z. B. wenn „Guten Morgen“ in Mein Tag vorliest) – was heute an Briefen und Paketen kommt",
+          "besitzer": "Pakete aus diesem Postfach gehören (Person aus Home Assistant; „Alle“ für ein gemeinsames Postfach)"
         }
       }
     },
     "error": {
       "anmeldung": "Anmeldung abgelehnt – Adresse/Passwort prüfen und bei GMX „POP3/IMAP-Abruf“ erlauben.",
       "verbindung": "IMAP-Server nicht erreichbar – Server und Port prüfen.",
+      "pgp": "PGP-Schlüssel oder Passwort passen nicht (ganzen privaten Schlüssel im ASCII-Format einfügen).",
       "unbekannt": "Unerwarteter Fehler beim Prüfen des Postfachs."
     },
     "abort": {
@@ -59,14 +63,20 @@
           "dhl_api_schluessel": "DHL-API-Schlüssel (optional, kostenlos auf developer.dhl.com – dann stündlich der genaue Stand)",
           "siebzehn_schluessel": "17TRACK-Schlüssel (optional, api.17track.net – live Stand für Hermes, DPD, GLS, UPS; das Gratis-Kontingent sind einmalig 200 Sendungen)",
           "mitteilen": "Mitteilungen bei „kommt heute“, „zur Abholung bereit“, „zugestellt“ und Problemen an (z. B. notify.mobile_app_iphone)",
+          "pgp_schluessel": "Privater PGP-Schlüssel (optional, für verschlüsselte Mails z. B. bei Posteo: ganzen Block „-----BEGIN PGP PRIVATE KEY BLOCK-----“ einfügen; entschlüsselt werden nur Mails der gewählten Paketdienste und Absender)",
+          "pgp_passwort": "Passwort des PGP-Schlüssels (leer, wenn keins)",
           "ship24_schluessel": "Ship24-Schlüssel (optional, Ersatz für 17TRACK)",
           "ups_client_id": "UPS Client-ID (optional, developer.ups.com)",
           "ups_client_secret": "UPS Client-Secret",
           "oeffentliche_seiten": "Öffentliche Sendungsverfolgung von GLS und DPD als Notnagel (inoffiziell, ohne Schlüssel)",
           "niemand_da_melden": "Hinweis, wenn heute ein Paket kommt und niemand zu Hause ist (über die Personen in Home Assistant; braucht „Mitteilungen an“)",
-          "morgen_ueberblick": "Morgen-Überblick per Mitteilung um (z. B. 07:00; leer = aus, z. B. wenn „Guten Morgen“ in Mein Tag vorliest) – was heute an Briefen und Paketen kommt"
+          "morgen_ueberblick": "Morgen-Überblick per Mitteilung um (z. B. 07:00; leer = aus, z. B. wenn „Guten Morgen“ in Mein Tag vorliest) – was heute an Briefen und Paketen kommt",
+          "besitzer": "Pakete aus diesem Postfach gehören (Person aus Home Assistant; „Alle“ für ein gemeinsames Postfach)"
         }
       }
+    },
+    "error": {
+      "pgp": "PGP-Schlüssel oder Passwort passen nicht (ganzen privaten Schlüssel im ASCII-Format einfügen)."
     }
   },
   "entity": {

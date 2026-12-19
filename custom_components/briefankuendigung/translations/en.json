@@ -23,18 +23,22 @@
           "dhl_api_schluessel": "DHL API key (optional, free at developer.dhl.com – then the exact status every hour)",
           "siebzehn_schluessel": "17TRACK key (optional, api.17track.net – live status for Hermes, DPD, GLS, UPS; the free quota is a one-time 200 shipments)",
           "mitteilen": "Send notifications for “arriving today”, “ready for pickup”, “delivered” and problems to (e.g. notify.mobile_app_iphone)",
+          "pgp_schluessel": "Private PGP key (optional, for encrypted mail e.g. at Posteo: paste the whole \"-----BEGIN PGP PRIVATE KEY BLOCK-----\" block; only mail from the selected carriers and senders is decrypted)",
+          "pgp_passwort": "Passphrase of the PGP key (empty if none)",
           "ship24_schluessel": "Ship24 key (optional, fallback for 17TRACK)",
           "ups_client_id": "UPS client ID (optional, developer.ups.com)",
           "ups_client_secret": "UPS client secret",
           "oeffentliche_seiten": "Public GLS and DPD tracking pages as a last resort (unofficial, no key)",
           "niemand_da_melden": "Notify when a parcel arrives today and nobody is home (based on the persons in Home Assistant; needs “Send notifications to”)",
-          "morgen_ueberblick": "Morning summary notification at (e.g. 07:00; empty = off) – letters and parcels arriving today"
+          "morgen_ueberblick": "Morning summary notification at (e.g. 07:00; empty = off) – letters and parcels arriving today",
+          "besitzer": "Parcels from this mailbox belong to (person in Home Assistant; \"All\" for a shared mailbox)"
         }
       }
     },
     "error": {
       "anmeldung": "Login rejected – check address/password and enable \"POP3/IMAP access\" at GMX.",
       "verbindung": "IMAP server not reachable – check server and port.",
+      "pgp": "PGP key or passphrase do not match (paste the whole private key in ASCII format).",
       "unbekannt": "Unexpected error while checking the mailbox."
     },
     "abort": {
@@ -59,14 +63,20 @@
           "dhl_api_schluessel": "DHL API key (optional, free at developer.dhl.com – then the exact status every hour)",
           "siebzehn_schluessel": "17TRACK key (optional, api.17track.net – live status for Hermes, DPD, GLS, UPS; the free quota is a one-time 200 shipments)",
           "mitteilen": "Send notifications for “arriving today”, “ready for pickup”, “delivered” and problems to (e.g. notify.mobile_app_iphone)",
+          "pgp_schluessel": "Private PGP key (optional, for encrypted mail e.g. at Posteo: paste the whole \"-----BEGIN PGP PRIVATE KEY BLOCK-----\" block; only mail from the selected carriers and senders is decrypted)",
+          "pgp_passwort": "Passphrase of the PGP key (empty if none)",
           "ship24_schluessel": "Ship24 key (optional, fallback for 17TRACK)",
           "ups_client_id": "UPS client ID (optional, developer.ups.com)",
           "ups_client_secret": "UPS client secret",
           "oeffentliche_seiten": "Public GLS and DPD tracking pages as a last resort (unofficial, no key)",
           "niemand_da_melden": "Notify when a parcel arrives today and nobody is home (based on the persons in Home Assistant; needs “Send notifications to”)",
-          "morgen_ueberblick": "Morning summary notification at (e.g. 07:00; empty = off) – letters and parcels arriving today"
+          "morgen_ueberblick": "Morning summary notification at (e.g. 07:00; empty = off) – letters and parcels arriving today",
+          "besitzer": "Parcels from this mailbox belong to (person in Home Assistant; \"All\" for a shared mailbox)"
         }
       }
+    },
+    "error": {
+      "pgp": "PGP key or passphrase do not match (paste the whole private key in ASCII format)."
     }
   },
   "entity": {

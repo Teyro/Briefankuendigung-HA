@@ -45,7 +45,7 @@ from homeassistant.util import dt as dt_util
 from . import abruf, pakete
 from .ablage import Ablage
 from .const import (
-    ARCHIV_TAGE, CONF_ABWESEND, CONF_MORGEN, CONF_BENUTZER_HA, CONF_DHL_SCHLUESSEL, CONF_EREIGNIS_ABSENDER, CONF_KUNDENKONTEN, CONF_MITTEILEN, CONF_NAME,
+    ARCHIV_TAGE, CONF_ABWESEND, CONF_BESITZER, CONF_MORGEN, CONF_BENUTZER_HA, CONF_DHL_SCHLUESSEL, CONF_EREIGNIS_ABSENDER, CONF_KUNDENKONTEN, CONF_MITTEILEN, CONF_NAME,
     CONF_OEFFENTLICH, CONF_SHIP24, CONF_SIEBZEHN, CONF_TAGE, CONF_UPS_GEHEIM, CONF_UPS_ID, CONF_WICHTIG, CONF_ZEITEN, DOMAIN, EREIGNIS,
     EREIGNIS_PAKET, SIGNAL_NEU, STANDARD,
 )
@@ -804,7 +804,9 @@ class BriefeAnsicht(HomeAssistantView):
             fehler = fehler or (f"{a.name}: {konto['fehler']}" if konto["fehler"] else "")
         briefe.sort(key=lambda b: -b["datum"])
         konten.sort(key=lambda k: k["name"].lower())
-        return self.json({"stand": stand, "fehler": fehler, "konten": konten, "briefe": briefe, "version": 4,
+        # Personen für „Wem gehört das Paket?“ in den Apps (auch ohne Paket Tracker)
+        personen = [{"id": s.entity_id, "name": s.name} for s in self.hass.states.async_all("person")]
+        return self.json({"stand": stand, "fehler": fehler, "konten": konten, "briefe": briefe, "version": 4, "personen": personen,
                           "dienste": {k: v["name"] for k, v in pakete.DIENSTE.items()}})
 
 
@@ -931,6 +933,7 @@ def _fuer_api(a: BriefAbruf, b: dict) -> dict:
            "erledigt": a.ist_erledigt(b), "konto": a.entry.entry_id, "konto_name": a.name}
     if erg["art"] == "paket":
         erg["dienst"] = b.get("dienst") or "dhl"   # bis 1.3 kamen Pakete nur von DHL
+        erg["besitzer"] = a.cfg.get(CONF_BESITZER) or ""   # ab 1.12: je Postfach (meins, ihres, gemeinsam)
         erg["dienst_name"] = pakete.DIENSTE.get(erg["dienst"], {}).get("name", erg["dienst"])
         erg["verfolgen"] = pakete.verfolgen(erg["dienst"], b.get("sendung", ""))
         erg["kundenkonto"] = a.kundenkonto(b)

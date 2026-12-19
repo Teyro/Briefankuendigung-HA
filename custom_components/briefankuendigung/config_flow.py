@@ -13,10 +13,10 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from . import abruf
+from . import abruf, pgp
 from .const import (
-    CONF_ABSENDER, CONF_ABWESEND, CONF_MORGEN, CONF_BENUTZER, CONF_BENUTZER_HA, CONF_DHL_SCHLUESSEL, CONF_DIENSTE, CONF_EREIGNIS_ABSENDER, CONF_KUNDENKONTEN, CONF_MITTEILEN,
-    CONF_NAME, CONF_OEFFENTLICH, CONF_SHIP24, CONF_SIEBZEHN, CONF_UPS_GEHEIM, CONF_UPS_ID,
+    CONF_ABSENDER, CONF_ABWESEND, CONF_BESITZER, CONF_MORGEN, CONF_BENUTZER, CONF_BENUTZER_HA, CONF_DHL_SCHLUESSEL, CONF_DIENSTE, CONF_EREIGNIS_ABSENDER, CONF_KUNDENKONTEN, CONF_MITTEILEN,
+    CONF_NAME, CONF_OEFFENTLICH, CONF_PGP_PASSWORT, CONF_PGP_SCHLUESSEL, CONF_SHIP24, CONF_SIEBZEHN, CONF_UPS_GEHEIM, CONF_UPS_ID,
     CONF_ORDNER, CONF_PAKET, CONF_PASSWORT, CONF_PORT, CONF_SERVER, CONF_TAGE, CONF_WICHTIG, CONF_ZEITEN, DOMAIN, STANDARD,
 )
 from .pakete import ALLE as ALLE_DIENSTE, DIENSTE
@@ -34,8 +34,16 @@ def _melder(hass) -> list[str]:
     return sorted(f"notify.{n}" for n in hass.services.async_services().get("notify", {}) if n not in ("send_message", "persistent_notification"))
 
 
-def _optionen_schema(v: dict, benutzer: list[SelectOptionDict], melder: list[str] | None = None) -> dict:
+def _personen(hass) -> list[SelectOptionDict]:
+    """Wem gehören die Pakete dieses Postfachs? Personen aus Home Assistant und „alle“ (gemeinsames Postfach)"""
+    return [SelectOptionDict(value="", label="—"), SelectOptionDict(value="all", label="Alle (gemeinsames Postfach)")] + [
+        SelectOptionDict(value=s.entity_id, label=s.name) for s in hass.states.async_all("person")]
+
+
+def _optionen_schema(v: dict, benutzer: list[SelectOptionDict], melder: list[str] | None = None, personen: list[SelectOptionDict] | None = None) -> dict:
     return {
+        vol.Optional(CONF_BESITZER, default=v.get(CONF_BESITZER, "")): SelectSelector(
+            SelectSelectorConfig(options=personen or [SelectOptionDict(value="", label="—")], mode=SelectSelectorMode.DROPDOWN)),
         vol.Optional(CONF_BENUTZER_HA, default=v.get(CONF_BENUTZER_HA, [])): SelectSelector(
             SelectSelectorConfig(options=benutzer, multiple=True, mode=SelectSelectorMode.LIST)),
         vol.Required(CONF_ZEITEN, default=v.get(CONF_ZEITEN, STANDARD[CONF_ZEITEN])): vol.All(str, vol.Match(ZEITEN_MUSTER)),
@@ -60,7 +68,22 @@ def _optionen_schema(v: dict, benutzer: list[SelectOptionDict], melder: list[str
         vol.Optional(CONF_PAKET, default=v.get(CONF_PAKET, STANDARD[CONF_PAKET])): str,
         vol.Optional(CONF_WICHTIG, default=v.get(CONF_WICHTIG, STANDARD[CONF_WICHTIG])): TextSelector(TextSelectorConfig(multiline=True)),
         vol.Optional(CONF_EREIGNIS_ABSENDER, default=v.get(CONF_EREIGNIS_ABSENDER, STANDARD[CONF_EREIGNIS_ABSENDER])): BooleanSelector(),
+        vol.Optional(CONF_PGP_SCHLUESSEL, default=v.get(CONF_PGP_SCHLUESSEL, "")): TextSelector(TextSelectorConfig(multiline=True)),
+        vol.Optional(CONF_PGP_PASSWORT, default=v.get(CONF_PGP_PASSWORT, "")): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
     }
+
+
+async def _pgp_pruefen(hass, v: dict) -> dict[str, str]:
+    """Passen Schlüssel und Passwort zusammen? (leer = kein PGP)"""
+    if not (v.get(CONF_PGP_SCHLUESSEL) or "").strip():
+        return {}
+    try:
+        await hass.async_add_executor_job(pgp.schluessel_laden, v[CONF_PGP_SCHLUESSEL], v.get(CONF_PGP_PASSWORT) or "")
+    except pgp.SchluesselFehler:
+        return {"base": "pgp"}
+    except Exception:  # noqa: BLE001 – z. B. Bibliothek fehlt
+        return {"base": "pgp"}
+    return {}
 
 
 class BriefConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -71,7 +94,7 @@ class BriefConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             await self.async_set_unique_id(user_input[CONF_BENUTZER].strip().lower())
             self._abort_if_unique_id_configured()
-            fehler = await self._pruefen(user_input)
+            fehler = await self._pruefen(user_input) or await _pgp_pruefen(self.hass, user_input)
             if not fehler:
                 if not user_input.get(CONF_NAME):
                     user_input[CONF_NAME] = user_input[CONF_BENUTZER].split("@")[0].replace(".", " ").title()
@@ -83,7 +106,7 @@ class BriefConfigFlow(ConfigFlow, domain=DOMAIN):
             vol.Required(CONF_PASSWORT): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
             vol.Required(CONF_SERVER, default=v.get(CONF_SERVER, STANDARD[CONF_SERVER])): str,
             vol.Required(CONF_PORT, default=v.get(CONF_PORT, STANDARD[CONF_PORT])): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
-            **_optionen_schema(v, await _ha_benutzer(self.hass), _melder(self.hass)),
+            **_optionen_schema(v, await _ha_benutzer(self.hass), _melder(self.hass), _personen(self.hass)),
         })
         return self.async_show_form(step_id="user", data_schema=schema, errors=fehler)
 
@@ -110,7 +133,11 @@ class BriefConfigFlow(ConfigFlow, domain=DOMAIN):
 
 class BriefOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        fehler: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
-        aktuell = {**STANDARD, **self.config_entry.data, **self.config_entry.options}
-        return self.async_show_form(step_id="init", data_schema=vol.Schema(_optionen_schema(aktuell, await _ha_benutzer(self.hass), _melder(self.hass))))
+            fehler = await _pgp_pruefen(self.hass, user_input)
+            if not fehler:
+                return self.async_create_entry(data=user_input)
+        aktuell = {**STANDARD, **self.config_entry.data, **self.config_entry.options, **(user_input or {})}
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(_optionen_schema(aktuell, await _ha_benutzer(self.hass), _melder(self.hass), _personen(self.hass))),
+                                    errors=fehler)

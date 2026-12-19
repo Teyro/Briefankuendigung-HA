@@ -15,6 +15,8 @@
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Teyro/Briefankuendigung-HA/issues",
-  "requirements": [],
-  "version": "1.11.0"
+  "requirements": [
+    "pysequoia==0.1.37"
+  ],
+  "version": "1.12.0"
 }

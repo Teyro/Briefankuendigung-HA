@@ -20,13 +20,18 @@ from email.utils import getaddresses, parsedate_to_datetime
 from urllib.parse import urlparse
 
 try:
-    from . import pakete
+    from . import pakete, pgp
 except ImportError:  # einzeln geladen (Tests ohne Home Assistant)
     import importlib.util as _iu
     import pathlib as _pl
-    _spec = _iu.spec_from_file_location("pakete", _pl.Path(__file__).with_name("pakete.py"))
-    pakete = _iu.module_from_spec(_spec)
-    _spec.loader.exec_module(pakete)
+
+    def _modul(name):
+        spec = _iu.spec_from_file_location(name, _pl.Path(__file__).with_name(name + ".py"))
+        m = _iu.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+
+    pakete, pgp = _modul("pakete"), _modul("pgp")
 
 BILD_MIN = 4000  # kleinere Bilder sind Logos und Zählpixel
 ERLAUBTE_BILD_HOSTS = ("deutschepost.de", "dhl.de", "deutschepost.com", "dpdhl.com")
@@ -107,10 +112,12 @@ def _lade_bild(url: str, oeffnen=urllib.request.urlopen) -> tuple[bytes, str] | 
         return None
 
 
-def werte_aus(roh: bytes, oeffnen=urllib.request.urlopen, art: str = "brief", dienst: str = "") -> dict | None:
+def werte_aus(roh: bytes, oeffnen=urllib.request.urlopen, art: str = "brief", dienst: str = "", entschluessler=None) -> dict | None:
     """Eine Mail auswerten: id, datum (ms), art, absender, betreff, bild (bytes|None), bild_typ (+ sendung, stand bei Paketen).
     Gibt None zurück, wenn eine Paket-Mail gar keine Sendung betrifft (z. B. Newsletter)."""
     msg = email.message_from_bytes(roh, policy=email.policy.default)
+    if entschluessler is not None:
+        msg = pgp.entschluesseln(msg, entschluessler)  # PGP (z. B. Posteo): Kopf bleibt, Inhalt wird lesbar
     message_id = str(msg.get("Message-ID") or "") or hashlib.sha1(roh).hexdigest()
     bid = hashlib.sha256(message_id.encode()).hexdigest()[:20]
     try:
@@ -198,6 +205,8 @@ def abrufen(
     cfg: dict, erledigte_uids: set[str], bekannte_ids: set[str], sicher: bool = True, oeffnen=urllib.request.urlopen
 ) -> tuple[list[dict], set[str]]:
     """Neue Briefankündigungen holen. Gibt (neue Briefe, aktualisierte erledigte UIDs) zurück."""
+    # privater Schlüssel für verschlüsselte Mails (nur die der gewählten Absender werden überhaupt geholt)
+    entschluessler = pgp.schluessel_laden(cfg["pgp_schluessel"], cfg.get("pgp_passwort") or "") if (cfg.get("pgp_schluessel") or "").strip() else None
     imap = verbinde(cfg["server"], int(cfg["port"]), cfg["benutzer"], cfg["passwort"], sicher)
     neu: list[dict] = []
     erledigt = set(erledigte_uids)
@@ -223,7 +232,9 @@ def abrufen(
                 roh = next((t[1] for t in teile or [] if isinstance(t, tuple) and isinstance(t[1], bytes)), None)
                 if typ != "OK" or not roh:
                     continue
-                brief = werte_aus(roh, oeffnen, art, dienst)
+                if entschluessler is None and pgp.ist_verschluesselt(email.message_from_bytes(roh, policy=email.policy.default)):
+                    continue  # verschlüsselt, aber (noch) kein Schlüssel: nicht abhaken – wird gelesen, sobald einer eingetragen ist
+                brief = werte_aus(roh, oeffnen, art, dienst, entschluessler)
                 erledigt.add(schluessel)
                 if brief and brief["id"] not in bekannte_ids:
                     neu.append(brief)
