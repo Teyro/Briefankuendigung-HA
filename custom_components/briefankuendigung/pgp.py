@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import email
 import email.policy
+import re
 from email.message import EmailMessage
 
 ANFANG = "-----BEGIN PGP MESSAGE-----"
@@ -72,7 +73,7 @@ def entschluesseln(msg: EmailMessage, entschluessler) -> EmailMessage:
     else:
         innen = EmailMessage(policy=email.policy.default)
         text = klar.decode("utf-8", "replace")
-        innen.set_content(text, subtype="html" if "<html" in text[:2000].lower() else "plain")
+        innen.set_content(text, subtype="html" if re.search(r"<(html|body|p|div|br|table|b|a)\b", text[:5000], re.I) else "plain")
     for k in ("Message-ID", "Date", "From", "To", "Delivered-To", "Subject"):
         if msg.get(k) is not None and innen.get(k) is None:
             innen[k] = str(msg.get(k))

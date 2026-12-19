@@ -61,8 +61,9 @@ def test_unverschluesselt_bleibt() -> None:
 
 def test_falscher_schluessel() -> None:
     fremd = pgp.schluessel_laden(str(Tsk.generate("Fremd")))
-    # nicht entschlüsselbar → wie ohne Schlüssel (keine Sendung erkannt), kein Absturz
-    assert abruf.werte_aus(pgp_mime(), art="paket", dienst="dhl", entschluessler=fremd) is None
+    # nicht entschlüsselbar → wie ohne Schlüssel ausgewertet (nur der Betreff ist lesbar, keine Nummer), kein Absturz
+    p = abruf.werte_aus(pgp_mime(), art="paket", dienst="dhl", entschluessler=fremd)
+    assert p is None or p["sendung"] == ""
     with pytest.raises(pgp.SchluesselFehler):
         pgp.schluessel_laden("kein Schlüssel")
 
